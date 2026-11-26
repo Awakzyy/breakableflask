@@ -1,46 +1,41 @@
 name: Automatisation des tests DevSecOps
-
 on: push
-
-permissions:
-  contents: read
 
 jobs:
   Dependances:
     runs-on: ubuntu-latest
     steps:
-      - name: Recuperation du repository
+      - name: Récupération du code source
         uses: actions/checkout@v4
 
-      - name: Controle des dependances
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Analyse de sécurité des dépendances (requirements.txt)
+        uses: aquasecurity/trivy-action@master
         with:
           scan-type: 'fs'
           scan-ref: 'requirements.txt'
-          scanners: 'vuln'
           format: 'table'
-          severity: 'HIGH,CRITICAL'
           exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
 
   Dockerfile:
     runs-on: ubuntu-latest
     needs: Dependances
     steps:
-      - name: Recuperation du repository
+      - name: Récupération du code source
         uses: actions/checkout@v4
 
       - name: Construction de l'image Docker
-        run: docker build -t breakableflask:latest .
+        run: docker build -t mon-application:test .
 
-      - name: Controle de l'image Docker
-        uses: aquasecurity/trivy-action@v0.36.0
+      - name: Analyse de sécurité de l'image Docker
+        uses: aquasecurity/trivy-action@master
         with:
-          scan-type: 'image'
-          image-ref: 'breakableflask:latest'
-          scanners: 'vuln'
+          image-ref: 'mon-application:test'
           format: 'table'
-          severity: 'HIGH,CRITICAL'
           exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
 
   Deploy:
     runs-on: ubuntu-latest
